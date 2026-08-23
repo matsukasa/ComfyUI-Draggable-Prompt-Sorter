@@ -2,7 +2,7 @@ import { app } from "../../scripts/app.js";
 
 const EXTENSION_NAME = "draggablePromptSorter.draggablePromptSorter";
 const NODE_NAME = "DraggablePromptSorter";
-const STATE_VERSION = 2;
+const STATE_VERSION = 3;
 const DEFAULT_BUTTON_VIEWPORT_HEIGHT = 160;
 const MIN_BUTTON_VIEWPORT_HEIGHT = 96;
 const MAX_BUTTON_VIEWPORT_HEIGHT = 720;
@@ -28,7 +28,10 @@ function splitPromptText(text) {
 
 function makeEntries(items) {
   return items
-    .map((text) => ({ text: String(text).trim(), enabled: true }))
+    .map((text) => {
+      const sourceText = String(text).trim();
+      return { sourceText, text: sourceText, enabled: true };
+    })
     .filter((item) => item.text);
 }
 
@@ -37,14 +40,18 @@ function normalizeEntries(items) {
   return items
     .map((item) => {
       if (item && typeof item === "object") {
+        const text = String(item.text ?? "").trim();
+        const sourceText = String(item.sourceText ?? item.text ?? "").trim();
         return {
-          text: String(item.text ?? "").trim(),
+          sourceText,
+          text,
           enabled: item.enabled !== false,
         };
       }
-      return { text: String(item ?? "").trim(), enabled: true };
+      const text = String(item ?? "").trim();
+      return { sourceText: text, text, enabled: true };
     })
-    .filter((item) => item.text);
+    .filter((item) => item.sourceText && item.text);
 }
 
 function getWidget(node, name) {
@@ -83,15 +90,17 @@ function hideWidget(widget) {
   }
 }
 
-function sameTextMultiset(entries, texts) {
-  if (entries.length !== texts.length) return false;
+function sameSourceMultiset(entries, sourceTexts) {
+  if (entries.length !== sourceTexts.length) return false;
   const counts = new Map();
-  for (const entry of entries) counts.set(entry.text, (counts.get(entry.text) ?? 0) + 1);
-  for (const text of texts) {
-    const next = (counts.get(text) ?? 0) - 1;
+  for (const entry of entries) {
+    counts.set(entry.sourceText, (counts.get(entry.sourceText) ?? 0) + 1);
+  }
+  for (const sourceText of sourceTexts) {
+    const next = (counts.get(sourceText) ?? 0) - 1;
     if (next < 0) return false;
-    if (next === 0) counts.delete(text);
-    else counts.set(text, next);
+    if (next === 0) counts.delete(sourceText);
+    else counts.set(sourceText, next);
   }
   return counts.size === 0;
 }
@@ -118,7 +127,11 @@ function writeState(node, entries, buttonViewportHeight = null) {
 
   widget.value = JSON.stringify({
     version: STATE_VERSION,
-    items: entries.map((entry) => ({ text: entry.text, enabled: entry.enabled })),
+    items: entries.map((entry) => ({
+      sourceText: entry.sourceText,
+      text: entry.text,
+      enabled: entry.enabled,
+    })),
     buttonViewportHeight: clampButtonViewportHeight(storedHeight),
   });
   node.graph?.change?.();
@@ -492,7 +505,7 @@ function createDomControlsWidget(node) {
 
     setSourceItems(items) {
       const state = readState(node);
-      const entries = state && sameTextMultiset(state.entries, items) ? state.entries : makeEntries(items);
+      const entries = state && sameSourceMultiset(state.entries, items) ? state.entries : makeEntries(items);
       this.setEntries(entries);
     },
 
@@ -679,7 +692,7 @@ function createCanvasControlsWidget(node) {
 
     setSourceItems(items) {
       const state = readState(node);
-      const entries = state && sameTextMultiset(state.entries, items) ? state.entries : makeEntries(items);
+      const entries = state && sameSourceMultiset(state.entries, items) ? state.entries : makeEntries(items);
       this.setEntries(entries);
     },
 
@@ -981,12 +994,12 @@ app.registerExtension({
 
       if (!payload || !this.promptButtonsWidget) return;
       const incomingEntries = normalizeEntries(payload.entries ?? makeEntries(payload.items ?? []));
-      const incomingTexts = incomingEntries.map((entry) => entry.text);
+      const incomingSourceTexts = incomingEntries.map((entry) => entry.sourceText);
       const currentUiEntries = getCurrentUiEntries(this);
       const savedEntries = readState(this)?.entries ?? [];
       const preferredEntries = currentUiEntries.length ? currentUiEntries : savedEntries;
 
-      if (preferredEntries.length && sameTextMultiset(preferredEntries, incomingTexts)) {
+      if (preferredEntries.length && sameSourceMultiset(preferredEntries, incomingSourceTexts)) {
         this.promptButtonsWidget.setEntries(preferredEntries, false);
         return;
       }

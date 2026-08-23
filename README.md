@@ -56,7 +56,8 @@ git pull --ff-only
 4. カンマごとの要素が1つずつボタンとして表示されます。
 5. ボタンをドラッグ&ドロップして順番を入れ替えます。
 6. ボタンをクリックしてオン・オフを切り替えます。オフの項目は出力から除外されます。
-7. 次のノードへ渡すときは通常どおりQueue / Runしてください。
+7. 必要に応じてボタンをダブルクリックし、出力用テキストを編集します。
+8. 次のノードへ渡すときは通常どおりQueue / Runしてください。
 
 入力例:
 
@@ -74,10 +75,12 @@ blue eyes, masterpiece, 1girl
 
 - ボタンのテキストは省略されません。長いテキストはボタン内で折り返して全文表示します。
 - 入力項目が増減してもノードサイズは自動変更されません。ボタン領域を縦スクロールして確認できます。
-- ユーザーが手動で変更したノードサイズは、ボタン更新後も維持されます。
-- Queue / Runや`Update`を実行しても、入力項目が同じなら現在の順序とオン・オフ状態を維持します。
+- ボタン領域の下端にあるリサイズハンドルで、表示領域の高さを変更できます。
+- ボタン領域の高さはワークフローに保存され、ボタン更新後も維持されます。
+- ボタンをダブルクリックすると、出力用テキストを編集できます。
+- Queue / Runや`Update`を実行しても、入力項目が同じなら現在の順序、オン・オフ状態、編集済みテキストを維持します。
 - `Update`は前段入力だけを再取得し、現在オフのボタンをオンへ戻しません。
-- 入力内容が変わった場合、同じ項目が完全に揃っているときだけ保存済み状態を再利用します。それ以外は入力順・全オンで初期化します。
+- 入力内容が変わった場合、元の入力項目が完全に揃っているときだけ保存済み状態を再利用します。それ以外は入力順・全オン・未編集状態で初期化します。
 - 同じテキストが複数ある場合も、それぞれ別のボタンとして操作できます。
 
 ---
@@ -136,7 +139,8 @@ Restart ComfyUI and hard-refresh the browser after updating.
 4. Each comma-separated item appears as one button.
 5. Drag and drop buttons to reorder them.
 6. Click a button to toggle it. Disabled items are omitted from the output.
-7. Queue/run normally when you want to pass the result to the next node.
+7. Double-click a button when you want to edit the output text for that item.
+8. Queue/run normally when you want to pass the result to the next node.
 
 Input example:
 
@@ -158,9 +162,11 @@ blue eyes, masterpiece, 1girl
 - `Update` appears directly below the title bar on the input socket row and refreshes upstream input by executing only up to this node.
 - The tag button area starts immediately below `Update` without an extra input-row gap.
 - The node does not resize when items change. Use the button area's vertical scrollbar when needed.
-- User-resized node dimensions are preserved when buttons update.
-- Button order and enabled state are saved in the workflow.
-- Queue / Run and `Update` preserve the current order and enabled state when the incoming items are unchanged.
+- Use the resize handle below the button area to change the visible button-list height.
+- The button-list height is saved in the workflow and preserved when buttons update.
+- Double-click a button to edit its output text.
+- Button order, enabled state, edited text, and button-list height are saved in the workflow.
+- Queue / Run and `Update` preserve the current order, enabled state, and edited text when the incoming source items are unchanged.
 - `Update` refreshes upstream input without turning currently disabled buttons back on.
-- Saved state is reused only when the incoming text contains exactly the same items. Otherwise, items reset to input order and enabled.
+- Saved state is reused only when the incoming text contains exactly the same source items. Otherwise, items reset to input order, enabled, and unedited.
 - Duplicate text items remain separate buttons and can be controlled independently.

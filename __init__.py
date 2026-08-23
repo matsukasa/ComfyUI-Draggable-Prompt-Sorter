@@ -3,7 +3,7 @@ from collections import Counter
 
 
 PROMPT_SEPARATOR = ", "
-STATE_VERSION = 2
+STATE_VERSION = 3
 
 
 class AnyType(str):
@@ -21,7 +21,10 @@ def _split_prompt_text(text):
 
 
 def _default_entries(text):
-    return [{"text": item, "enabled": True} for item in _split_prompt_text(text)]
+    return [
+        {"sourceText": item, "text": item, "enabled": True}
+        for item in _split_prompt_text(text)
+    ]
 
 
 def _entries_from_state(text, order_state):
@@ -42,16 +45,20 @@ def _entries_from_state(text, order_state):
     for item in state_items:
         if isinstance(item, dict):
             item_text = str(item.get("text", "")).strip()
+            source_text = str(item.get("sourceText") or item_text).strip()
             enabled = bool(item.get("enabled", True))
         else:
             # Migrate the original string-only state as enabled entries.
             item_text = str(item).strip()
+            source_text = item_text
             enabled = True
 
-        if item_text:
-            entries.append({"text": item_text, "enabled": enabled})
+        if item_text and source_text:
+            entries.append(
+                {"sourceText": source_text, "text": item_text, "enabled": enabled}
+            )
 
-    if Counter(entry["text"] for entry in entries) != Counter(source_items):
+    if Counter(entry["sourceText"] for entry in entries) != Counter(source_items):
         return _default_entries(text)
 
     return entries
@@ -90,7 +97,7 @@ class DraggablePromptSorter:
                 "prompt_flat_button_sorter": [
                     {
                         "version": STATE_VERSION,
-                        "items": [entry["text"] for entry in entries],
+                        "items": [entry["sourceText"] for entry in entries],
                         "entries": entries,
                     }
                 ]
