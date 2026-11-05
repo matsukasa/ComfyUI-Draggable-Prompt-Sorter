@@ -37,6 +37,9 @@ def _entries_from_state(text, order_state):
     except (TypeError, json.JSONDecodeError):
         return _default_entries(text)
 
+    if not isinstance(state, dict):
+        return _default_entries(text)
+
     state_items = state.get("items")
     if not isinstance(state_items, list):
         return _default_entries(text)
