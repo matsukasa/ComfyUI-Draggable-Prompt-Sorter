@@ -47,7 +47,7 @@ def _entries_from_state(text, order_state):
     entries = []
     for item in state_items:
         if isinstance(item, dict):
-            item_text = str(item.get("text", "")).strip()
+            item_text = str(item.get("text") or "").strip()
             source_text = str(item.get("sourceText") or item_text).strip()
             enabled = bool(item.get("enabled", True))
         else:
